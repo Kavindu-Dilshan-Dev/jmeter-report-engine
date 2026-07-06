@@ -1,0 +1,51 @@
+# Example: run a JMeter load test in CI and publish the PDF + Word report.
+name: Performance Report
+
+on:
+  workflow_dispatch:
+  # e.g. also run on a schedule or after deploy:
+  # schedule:
+  #   - cron: "0 2 * * 1"   # Mondays 02:00
+
+jobs:
+  perf-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install LibreOffice + fonts (for DOCX->PDF)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer fonts-dejavu-core
+
+      - name: Install Python deps
+        run: pip install -r jmeter_report/requirements.txt
+
+      # --- Replace this step with your real JMeter run ---
+      # - name: Run JMeter
+      #   run: jmeter -n -t plan.jmx -l results.jtl -e -o dashboard/
+      - name: Generate sample data (placeholder for a real JMeter run)
+        run: python jmeter_report/samples/make_sample_jtl.py results.jtl
+
+      - name: Generate report
+        run: |
+          python -m jmeter_report results.jtl \
+            -o report_out \
+            --sla jmeter_report/sla.example.yaml \
+            --project "${{ github.repository }}"
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/jmeter_report
+
+      - name: Upload report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-report
+          path: |
+            report_out/performance_report.pdf
+            report_out/performance_report.docx

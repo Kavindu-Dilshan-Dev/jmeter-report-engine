@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  report-teardown.jmx
+
+  A reference JMeter test plan showing how to auto-generate the PDF + Word
+  performance report after EVERY run (GUI click-Run or headless CI), with no
+  extra manual step.
+
+  Two pieces matter:
+
+  1. Simple Data Writer (under the main Thread Group) writes results.jtl as the
+     test runs, so the file is complete on disk before teardown fires. Set its
+     filename to the same path the teardown reads.
+
+  2. tearDown Thread Group runs ONCE after all other thread groups finish. Its
+     OS Process Sampler calls run_report.bat with the results file. That command
+     is identical whether a tester clicked Run or CI ran `jmeter -n`.
+
+  HOW TO USE IN YOUR OWN PLAN:
+    - Open your real .jmx in the JMeter GUI.
+    - Add a "Simple Data Writer" to your Thread Group; set Filename to results.jtl
+      and configure it to save as CSV (Configure... -> Save Field Names, etc.).
+    - Right-click Test Plan -> Add -> Threads (Users) -> tearDown Thread Group.
+    - Inside it: Add -> Sampler -> OS Process Sampler, and set:
+         Command:   cmd
+         Arguments: /c
+                    "C:\path\to\jmeter-report-portable\run_report.bat"
+                    "${__P(results_file,results.jtl)}"
+                    -o "${__P(report_dir,report_out)}"
+                    --project "${__P(project_name,My Project)}"
+    - Save. Every run now emits report_out\performance_report.pdf and .docx.
+
+  The ${__P(name,default)} calls read JMeter properties so CI can override paths:
+    jmeter -n -t plan.jmx -Jresults_file=results.jtl -Jreport_dir=out -Jproject_name="DBP_UB"
+-->
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Perf Test + Auto Report" enabled="true">
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">true</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+      <stringProp name="TestPlan.comments">Results are written to results.jtl; the tearDown group generates the PDF+Word report.</stringProp>
+    </TestPlan>
+    <hashTree>
+
+      <!-- ================= MAIN THREAD GROUP (replace with yours) ============ -->
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Sample Load - Login" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__P(threads,50)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(rampup,10)}</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">${__P(loops,1)}</stringProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <!-- your samplers go here (HTTP Request, etc.) -->
+
+        <!-- Simple Data Writer: writes results.jtl as CSV during the run -->
+        <ResultCollector guiclass="SimpleDataWriter" testclass="ResultCollector" testname="Write results.jtl" enabled="true">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <sentBytes>true</sentBytes>
+              <url>true</url>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename">${__P(results_file,results.jtl)}</stringProp>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+
+      <!-- ================= tearDown: GENERATE THE REPORT ==================== -->
+      <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="tearDown - Generate Report" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">false</boolProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+      </PostThreadGroup>
+      <hashTree>
+        <SystemSampler guiclass="SystemSamplerGui" testclass="SystemSampler" testname="Run report generator" enabled="true">
+          <boolProp name="SystemSampler.checkReturnCode">true</boolProp>
+          <stringProp name="SystemSampler.expectedReturnCode">0</stringProp>
+          <stringProp name="SystemSampler.command">cmd</stringProp>
+          <elementProp name="SystemSampler.arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">/c</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">${__P(report_bat,run_report.bat)}</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">${__P(results_file,results.jtl)}</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">-o</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">${__P(report_dir,report_out)}</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">--sla</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">${__P(sla_file,sla.example.yaml)}</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">--project</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Argument">
+                <stringProp name="Argument.value">${__P(project_name,My Project)}</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="SystemSampler.directory"></stringProp>
+          <stringProp name="SystemSampler.stdout"></stringProp>
+          <stringProp name="SystemSampler.stderr"></stringProp>
+          <stringProp name="SystemSampler.stdin"></stringProp>
+          <stringProp name="TestPlan.comments">Calls run_report.bat after the load test completes. Set report_bat to the full path of your portable bundle's run_report.bat.</stringProp>
+        </SystemSampler>
+        <hashTree/>
+      </hashTree>
+
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

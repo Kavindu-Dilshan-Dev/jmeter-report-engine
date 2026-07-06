@@ -1,0 +1,19 @@
+# Example SLA policy. Copy, edit, and pass with --sla sla.yaml
+# Thresholds are evaluated per scenario; the run takes the worst status.
+# A metric set to null is not evaluated.
+sla:
+  p95_warn_ms: 2000        # p95 above this -> WARN
+  p95_fail_ms: 4000        # p95 above this -> FAIL
+  p99_fail_ms: 8000        # p99 above this -> FAIL
+  error_rate_warn: 0.01    # 1% -> WARN
+  error_rate_fail: 0.05    # 5% -> FAIL
+  min_throughput: null     # optional TPS floor, e.g. 20
+
+  # Per-scenario overrides (label must match the JMeter sampler label exactly)
+  overrides:
+    Login:
+      p95_warn_ms: 3000
+      p95_fail_ms: 5000
+    Fund Transfer Outward:
+      p95_warn_ms: 3500
+      p95_fail_ms: 6000

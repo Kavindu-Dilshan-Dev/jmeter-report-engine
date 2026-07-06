@@ -1,0 +1,35 @@
+# --- Generated report output ---
+report_out/
+dist/
+*.pdf
+*.docx
+# keep the tracked sample fixtures if you add any docx/pdf on purpose:
+!sla.example.yaml
+
+# --- JMeter run artifacts (results land next to the plan) ---
+*.jtl
+# keep the committed demo fixture (negation must be on its own line, no trailing comment)
+!samples/sample_results.jtl
+dashboard/
+jmeter.log
+
+# --- LibreOffice conversion profile (if it ever lands locally) ---
+.lo_profile/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# --- Portable bundle build output (huge; never commit) ---
+jmeter-report-portable/
+*.zip
+
+# --- OS / editor cruft ---
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

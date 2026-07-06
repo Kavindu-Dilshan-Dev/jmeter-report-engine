@@ -1,0 +1,11 @@
+# Core runtime dependencies
+pandas>=2.0        # fast JTL parsing (optional: stdlib csv fallback exists)
+matplotlib>=3.7    # chart rendering to PNG
+python-docx>=1.1   # build the Word document in code
+PyYAML>=6.0        # read SLA policy files (.yaml)
+
+# PDF conversion uses LibreOffice (soffice) as an external binary, not a pip
+# package. Install separately:
+#   Windows: winget install TheDocumentFoundation.LibreOffice
+#   Debian/Ubuntu: apt-get install libreoffice-writer
+#   macOS: brew install --cask libreoffice
