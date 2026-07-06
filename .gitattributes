@@ -1,0 +1,16 @@
+# Normalize line endings so the repo is consistent across Windows/macOS/Linux.
+# Text files are stored as LF in the repo; checked out native on each OS.
+* text=auto eol=lf
+
+# Windows-only scripts must stay CRLF or they can misbehave.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Treat these as binary (never touch line endings / never diff as text).
+*.pdf   binary
+*.docx  binary
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.zip   binary
